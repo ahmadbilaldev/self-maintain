@@ -1,6 +1,6 @@
 # self-maintain
 
-**Self-maintaining repos.** When a package or an API vendor ships a breaking change, an agent
+**Self-maintain your software.** When a package or an API vendor ships a breaking change, an agent
 scans your repo and opens the PR that fixes it. Dependabot, but for everything you depend on,
 and it fixes the code instead of just bumping the version.
 

@@ -1,6 +1,6 @@
 ---
 name: self-maintain
-description: Self-maintaining repos - when a package or an API vendor (Stripe, GitHub, OpenAI, any third-party service) ships a breaking change, scan the repo, fix the affected code, verify it with the repo's own checks, and open the pull request. Covers packages, external APIs, runtimes, CI actions and deprecation warnings, in any language. Use this whenever the user asks to self-maintain a repo, update or upgrade dependencies, check whether an API change or sunset affects them, handle a major version bump, migrate off a deprecated API or SDK, do "dependabot-style" maintenance, or when run unattended from a scheduled CI job - even if they don't say "self-maintain" by name.
+description: Self-maintain your software - when a package or an API vendor (Stripe, GitHub, OpenAI, any third-party service) ships a breaking change, scan the repo, fix the affected code, verify it with the repo's own checks, and open the pull request. Covers packages, external APIs, runtimes, CI actions and deprecation warnings, in any language. Use this whenever the user asks to self-maintain a repo, update or upgrade dependencies, check whether an API change or sunset affects them, handle a major version bump, migrate off a deprecated API or SDK, do "dependabot-style" maintenance, or when run unattended from a scheduled CI job - even if they don't say "self-maintain" by name.
 ---
 
 # Self-maintain
