@@ -1,6 +1,6 @@
 ---
 name: self-maintain
-description: Keep a repository healthy on its own - scan dependencies, runtimes, CI actions and external APIs for outdated versions, deprecations and breaking changes, migrate the code to match, verify with the repo's own checks, and open pull requests. Use this whenever the user asks to self-maintain a repo, update or upgrade dependencies, check for breaking changes or deprecations, handle a major version bump, do "dependabot-style" maintenance, or when run unattended from a scheduled CI job - even if they don't say "self-maintain" by name.
+description: Self-maintaining repos - when a package or an API vendor (Stripe, GitHub, OpenAI, any third-party service) ships a breaking change, scan the repo, fix the affected code, verify it with the repo's own checks, and open the pull request. Covers packages, external APIs, runtimes, CI actions and deprecation warnings, in any language. Use this whenever the user asks to self-maintain a repo, update or upgrade dependencies, check whether an API change or sunset affects them, handle a major version bump, migrate off a deprecated API or SDK, do "dependabot-style" maintenance, or when run unattended from a scheduled CI job - even if they don't say "self-maintain" by name.
 ---
 
 # Self-maintain
@@ -167,9 +167,11 @@ needed doing, say that in one line and create no PR, issue or commit.
 When the user asks to set this up to run automatically, install the bundled workflow rather
 than writing one from scratch:
 
-1. Make sure this skill is committed in the repo at `.claude/skills/self-maintain/`, since
-   the CI runner only sees what is checked in.
-2. Copy `assets/self-maintain.yml` to `.github/workflows/self-maintain.yml`.
+1. Make sure this skill is committed in the repo (for example at
+   `.claude/skills/self-maintain/`), since the CI runner only sees what is checked in.
+2. Copy `assets/self-maintain.yml` to `.github/workflows/self-maintain.yml` and point its
+   prompt at the path where the skill is committed. The template runs Claude Code as the
+   agent; if the user runs a different agent in CI, swap that step and keep the rest.
 3. Add the toolchain setup steps the repo's own CI uses (setup-node, setup-python, pnpm,
    caches, ...) where the template marks the spot, so the run can install, build and test
    the same way CI does.

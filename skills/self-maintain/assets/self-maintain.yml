@@ -1,7 +1,8 @@
 # Copy to .github/workflows/self-maintain.yml
 #
 # Setup:
-#   1. Commit the self-maintain skill in this repo at .claude/skills/self-maintain/
+#   1. Commit the self-maintain skill in this repo (default: .claude/skills/self-maintain/;
+#      if it lives elsewhere, update the path in the prompt below)
 #   2. Add the ANTHROPIC_API_KEY repository secret
 #   3. Settings → Actions → General → enable
 #      "Allow GitHub Actions to create and approve pull requests"
