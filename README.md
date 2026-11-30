@@ -1,8 +1,8 @@
 # self-maintain
 
 **Self-maintain your software.** When a package or an API vendor ships a breaking change, an agent
-scans your repo and opens the PR that fixes it. Dependabot, but for everything you depend on,
-and it fixes the code instead of just bumping the version.
+scans your repo and opens the PR that fixes it. Dependabot, but it fixes your code, not
+just your versions.
 
 `self-maintain` is an agent skill: a set of instructions any coding agent that supports the
 `SKILL.md` format can follow. It works on any repo, in any language.
