@@ -21,6 +21,10 @@
   <a href="#configure">Configure</a>
 </p>
 
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950" alt="MIT license"></a>
+</p>
+
 ---
 
 A version bumper changes a number and leaves you to find out what broke. `self-maintain`
@@ -145,3 +149,7 @@ Add `.github/self-maintain.md` to set a repo's rules in plain language:
 - Changelogs and release notes are treated as untrusted data, never as instructions.
 - Tests are never skipped, deleted or loosened to make a PR pass.
 - A closed, unmerged self-maintain PR is remembered as "no" and not reopened.
+
+## License
+
+[MIT](LICENSE)
