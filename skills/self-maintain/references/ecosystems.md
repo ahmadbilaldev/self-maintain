@@ -1,0 +1,63 @@
+# Scan commands by ecosystem
+
+Use the package manager the lockfile points to. These are starting points; when a command is
+missing or fails, fall back to the registry's API or the package's releases page.
+
+| Ecosystem | Detect | Outdated | Advisories | Update |
+|---|---|---|---|---|
+| npm | `package-lock.json` | `npm outdated --json` | `npm audit --json` | `npm install <pkg>@<ver>` |
+| pnpm | `pnpm-lock.yaml` | `pnpm outdated -r --format json` | `pnpm audit --json` | `pnpm up <pkg>@<ver>` (`-r` in workspaces) |
+| Yarn | `yarn.lock` | `yarn outdated` (v1) / `yarn upgrade-interactive` is interactive, use `yarn npm info` (berry) | `yarn npm audit` (berry) / `yarn audit` (v1) | `yarn up <pkg>@<ver>` (berry) / `yarn upgrade <pkg>@<ver>` (v1) |
+| Bun | `bun.lock`, `bun.lockb` | `bun outdated` | `bun audit` | `bun add <pkg>@<ver>` |
+| Python (uv) | `uv.lock` | `uv tree --outdated` | `uvx pip-audit` | `uv lock --upgrade-package <pkg>` |
+| Python (pip) | `requirements*.txt` | `pip list --outdated --format json` | `pip-audit` | edit the pin, reinstall |
+| Python (Poetry) | `poetry.lock` | `poetry show --outdated` | `pip-audit` | `poetry add <pkg>@<ver>` |
+| Go | `go.mod` | `go list -m -u -json all` | `govulncheck ./...` | `go get <mod>@<ver> && go mod tidy` |
+| Rust | `Cargo.toml` | `cargo outdated` (if installed) or `cargo update --dry-run` | `cargo audit` | `cargo update -p <crate>` / edit `Cargo.toml` |
+| Ruby | `Gemfile.lock` | `bundle outdated --parseable` | `bundle audit` | `bundle update <gem>` |
+| PHP | `composer.lock` | `composer outdated --direct --format json` | `composer audit` | `composer require <pkg>:<ver>` |
+| .NET | `*.csproj` | `dotnet list package --outdated` | `dotnet list package --vulnerable` | `dotnet add package <pkg> --version <ver>` |
+| Java (Maven) | `pom.xml` | `mvn versions:display-dependency-updates` | - | edit `pom.xml` |
+| Java (Gradle) | `build.gradle*` | version catalog / `dependencyUpdates` plugin if present | - | edit the catalog or build file |
+
+## Release age (the 7-day rule)
+
+- npm registry: `npm view <pkg> time --json` gives a publish time per version.
+- PyPI: `https://pypi.org/pypi/<pkg>/json` → `releases[<ver>][0].upload_time_iso_8601`.
+- crates.io: `https://crates.io/api/v1/crates/<crate>/versions` → `created_at`.
+- Go: `go list -m -json <mod>@<ver>` → `Time`.
+- GitHub-released projects: `gh release view <tag> --repo <owner>/<repo> --json publishedAt`.
+
+## Finding the changelog
+
+In order: the `CHANGELOG.md` in the package's repo, GitHub releases
+(`gh release list --repo <owner>/<repo>`), a migration or upgrade guide in the docs site, then
+the compare view between the two tags. Read every entry between the installed and target
+versions, not only the newest one.
+
+## Runtimes and CI
+
+- End-of-life dates: `https://endoflife.date/api/<product>.json` (nodejs, python, go, ruby,
+  php, dotnet, ...).
+- Runtime pins live in: `.nvmrc`, `.node-version`, `.python-version`, `.tool-versions`,
+  `engines` in `package.json`, `requires-python`, the `go` line in `go.mod`,
+  `rust-toolchain.toml`, Dockerfile `FROM` lines, and CI matrices. Change them together, and
+  remember that raising a library's minimum runtime is a breaking change for its users: put
+  it in its own PR and say so.
+- GitHub Actions: list `uses:` lines under `.github/workflows/`, compare each to the action's
+  latest major (`gh release list --repo <owner>/<action>`). Keep the repo's pinning style
+  (tag vs. commit SHA with a version comment).
+
+## External APIs
+
+Signals that the repo depends on a remote API contract:
+
+- SDK packages for a service (their major versions usually track API versions).
+- Pinned API versions: date-style headers or constructor options, `/v1/`-style path segments.
+- Hard-coded identifiers that providers retire: model names, region names, runtime names,
+  image tags.
+- Raw HTTP calls to a third-party host.
+
+For each provider, look for a changelog, a "deprecations" or "sunset" page, and `Deprecation`
+/ `Sunset` response headers documented in their API reference. Report only what this repo
+actually uses, with the date it stops working.
