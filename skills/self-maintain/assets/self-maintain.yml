@@ -3,13 +3,19 @@
 # Setup:
 #   1. Commit the self-maintain skill in this repo (default: .claude/skills/self-maintain/;
 #      if it lives elsewhere, update the path in the prompt below)
-#   2. Add the ANTHROPIC_API_KEY repository secret
+#   2. Add the ANTHROPIC_API_KEY repository secret. Use a dedicated key with a spend limit:
+#      this job installs and runs third-party code in the same environment as the key.
 #   3. Settings → Actions → General → enable
 #      "Allow GitHub Actions to create and approve pull requests"
+#   4. Protect your default branch (require pull requests). The job's token can push
+#      branches, so branch protection is what enforces "pull requests only".
 #
-# Note: PRs opened with the default GITHUB_TOKEN do not trigger other workflows, so your CI
-# will not run on them. To get CI on these PRs, store a fine-grained PAT or GitHub App token
-# (contents + pull requests + issues: write) as SELF_MAINTAIN_TOKEN; it is picked up below.
+# Optional: SELF_MAINTAIN_TOKEN, a fine-grained PAT or GitHub App token with write access to
+# Contents, Pull requests, Issues and Workflows. It adds two things the default token
+# cannot do:
+#   - your CI runs on the PRs this opens (PRs created with GITHUB_TOKEN trigger no workflows)
+#   - updates to files under .github/workflows/ can be pushed (without it, outdated GitHub
+#     Actions are reported in an issue instead of a PR)
 
 name: Self-maintain
 
@@ -31,25 +37,22 @@ jobs:
   self-maintain:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      GH_TOKEN: ${{ secrets.SELF_MAINTAIN_TOKEN || github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.SELF_MAINTAIN_TOKEN || github.token }}
+          persist-credentials: false
 
       # Add the same toolchain setup your CI uses (setup-node, setup-python, pnpm, ...) so
       # the skill can install, build and test exactly as CI does.
 
-      - name: Configure git author
-        run: |
-          git config user.name "self-maintain[bot]"
-          git config user.email "self-maintain[bot]@users.noreply.github.com"
-
       - uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Passing a token explicitly is required here. Without it the action tries to
+          # exchange an OIDC token for the Claude GitHub App's token and the run fails.
+          # The action uses this token for git pushes and for `gh` inside the agent step.
+          github_token: ${{ secrets.SELF_MAINTAIN_TOKEN || github.token }}
           prompt: |
             Run the self-maintain skill on this repository, unattended.
             Read .claude/skills/self-maintain/SKILL.md and follow it end to end.

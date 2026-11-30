@@ -20,13 +20,35 @@ missing or fails, fall back to the registry's API or the package's releases page
 | Java (Maven) | `pom.xml` | `mvn versions:display-dependency-updates` | - | edit `pom.xml` |
 | Java (Gradle) | `build.gradle*` | version catalog / `dependencyUpdates` plugin if present | - | edit the catalog or build file |
 
+Notes on the table:
+
+- **A non-zero exit is often a finding, not a failure.** `npm outdated`, `npm audit`,
+  `pnpm audit`, `bundle outdated`, `composer outdated` and others exit non-zero when they
+  find something. Read the output before deciding the command failed.
+- **Audit tools are often not installed.** `pip-audit`, `bundle audit`, `cargo audit`,
+  `cargo outdated` and `govulncheck` are separate installs. Use them if available; do not
+  add them to the project.
+- **Fallback for any ecosystem**, including Maven and Gradle: `osv-scanner` against the
+  lockfile or directory if it is installed, otherwise the OSV API
+  (`POST https://api.osv.dev/v1/query` with the package name, ecosystem and version).
+
 ## Release age (the 7-day rule)
 
 - npm registry: `npm view <pkg> time --json` gives a publish time per version.
 - PyPI: `https://pypi.org/pypi/<pkg>/json` → `releases[<ver>][0].upload_time_iso_8601`.
 - crates.io: `https://crates.io/api/v1/crates/<crate>/versions` → `created_at`.
 - Go: `go list -m -json <mod>@<ver>` → `Time`.
+- RubyGems: `https://rubygems.org/api/v1/versions/<gem>.json` → `created_at`.
+- Packagist: `https://repo.packagist.org/p2/<vendor>/<package>.json` → `time` per version.
+- NuGet: the package's registration index,
+  `https://api.nuget.org/v3/registration5-gz-semver2/<lowercase-id>/index.json` →
+  `catalogEntry.published`.
+- Maven Central:
+  `https://search.maven.org/solrsearch/select?q=g:<group>+AND+a:<artifact>&core=gav&wt=json`
+  → `timestamp` (milliseconds) per version.
 - GitHub-released projects: `gh release view <tag> --repo <owner>/<repo> --json publishedAt`.
+
+If no publish date can be found for a version, treat it as too new and skip it.
 
 ## Finding the changelog
 

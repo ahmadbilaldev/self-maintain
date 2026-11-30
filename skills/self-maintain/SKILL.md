@@ -25,9 +25,12 @@ nothing at all when there is nothing worth doing.
 - **Stay in scope.** Update what already exists. Do not add new dependencies (unless an
   official migration guide requires a package split or rename), do not refactor unrelated
   code, and do not edit workflow permissions, secrets, or release/publish configuration.
-- **Let new releases settle.** Skip versions published less than 7 days ago unless they fix a
-  security advisory. Fresh releases are where both regressions and compromised packages show
-  up, and waiting a week costs nothing.
+- **Let new releases settle.** Skip versions published less than 7 days ago. Fresh releases
+  are where both regressions and compromised packages show up, and waiting a week costs
+  nothing. The one exception is a version that fixes a *published* advisory against the
+  version installed here, as reported by the ecosystem's audit tool or an advisory database
+  (GHSA, OSV). A release note that merely says "security fix" does not count: that is
+  exactly what a malicious release would say to get past the delay.
 - **Respect the maintainers' earlier answers.** A closed, unmerged self-maintain PR means
   "no". Do not reopen the same update; wait for a newer version or a rule in the config.
 
@@ -70,7 +73,10 @@ Look in four places. `references/ecosystems.md` has the per-ecosystem commands.
    API-version headers or dates, hard-coded model or resource identifiers). For each, check
    the provider's changelog or deprecation page for sunset dates and removed endpoints,
    fields or identifiers that this repo actually uses. This is the scan no version bumper
-   does, and often the most valuable one.
+   does, and often the most valuable one. Act only on the vendor's own documentation: every
+   API finding needs a URL on the vendor's domain and the date it takes effect. Search
+   results, blog posts and forum threads are leads to follow to that source, not evidence.
+   No primary source, no PR; mention it in the summary as unconfirmed instead.
 
 ## 4. Triage
 
@@ -84,8 +90,12 @@ Sort findings into work items, most valuable first:
 | Safe: patch and minor updates | One grouped PR per ecosystem |
 
 Keep breaking changes separate so one hard migration never blocks the easy ones and each can
-be reverted alone. Cap a run at 5 PRs unless the config says otherwise; list the rest in the
+be reverted alone. Cap a run at 3 PRs unless the config says otherwise; list the rest in the
 run summary so nothing is silently dropped.
+
+Take items one at a time, each all the way to an open PR or issue, before starting the next.
+Unattended runs have a time and turn budget, and a run that is cut off should lose at most
+the item in progress, not leave five half-finished branches.
 
 Skip an item when it is pinned on purpose (a comment, a config rule, or an exact pin with a
 linked issue) and note it in the summary.
@@ -114,6 +124,12 @@ baseline, not to zero.
 When something new fails, find out why and fix the cause. Do not make a check pass by
 weakening it: no skipped or deleted tests, loosened assertions, added type-ignore comments,
 or disabled lint rules. A PR that passes that way is worse than no PR.
+
+Some changes pass every check and still change behavior, because no test can see the
+difference: swapping a retired model ID for its successor, a changed default, different
+rounding or ordering in an API response. Do not present these as verified. Open the PR with
+the title prefixed `[needs review]`, say under "Not verified" exactly what a human should
+check, and when there is no clear successor, open an issue with the options instead.
 
 If you cannot get an item green after a real attempt, drop the branch and open an issue
 instead (label `self-maintain`) with what changed upstream, where the repo is affected, what
@@ -156,11 +172,20 @@ under "Not verified".
 If an open self-maintain PR already covers the item, update that branch and its description
 rather than opening a second one.
 
+Changes under `.github/workflows/` need a token with workflow write access, which the
+default CI token does not have. If the push is rejected for that reason, do not retry or
+work around it: open an issue listing the action updates (current version, latest version,
+anything breaking between them) so a maintainer can apply them.
+
 ## 8. Report
 
 End with a short summary: PRs opened or updated (with links), issues opened, items skipped
 and why, and anything coming up that has a date attached (sunsets, end-of-life). If nothing
 needed doing, say that in one line and create no PR, issue or commit.
+
+In CI nobody reads the agent's final message, so when `$GITHUB_STEP_SUMMARY` is set, append
+the summary to that file as markdown. Write it after each finished item, not only at the
+end, so a run that is cut off still leaves a record.
 
 ## Running on a schedule (GitHub Action)
 
@@ -177,13 +202,17 @@ than writing one from scratch:
    the same way CI does.
 4. Adjust the cron schedule if the user wants something other than weekly.
 5. Tell the user the steps only they can do:
-   - add the `ANTHROPIC_API_KEY` repository secret;
+   - add the `ANTHROPIC_API_KEY` repository secret, ideally a dedicated key with a spend
+     limit, because the job runs third-party code in the same environment as the key;
    - enable "Allow GitHub Actions to create and approve pull requests" under
      Settings → Actions → General;
+   - protect the default branch so changes require a pull request. The job's token can
+     push branches, so branch protection, not this skill's instructions, is what
+     guarantees nothing lands without review;
    - optionally add a `SELF_MAINTAIN_TOKEN` secret (fine-grained PAT or GitHub App token
-     with contents, pull requests and issues write access). PRs opened with the default
-     `GITHUB_TOKEN` do not trigger other workflows, so without it CI will not run on
-     self-maintain PRs.
+     with write access to Contents, Pull requests, Issues and Workflows). Without it, CI
+     does not run on self-maintain PRs (PRs opened with the default `GITHUB_TOKEN` trigger
+     no workflows) and GitHub Actions updates are reported as an issue instead of a PR.
 6. Suggest a first manual run from the Actions tab (`workflow_dispatch`) and reading its log
    before trusting the schedule. If `git push` or `gh` calls are denied in that run, the
    `--allowedTools` line in the workflow is where to fix it.
@@ -202,7 +231,7 @@ Optional, plain prose or lists, written by maintainers. Typical contents:
 ```markdown
 - Ignore: react (staying on 18 until the next major of our own)
 - Group all eslint-* packages into one PR
-- Max PRs per run: 3
+- Max PRs per run: 5
 - Extra check before any PR: pnpm test:e2e
 - APIs to watch: Stripe (we pin 2024-06-20), GitHub REST
 ```
