@@ -31,6 +31,10 @@ Notes on the table:
   an `error` key and no findings. An audit that errored is not a clean audit.
 - **Transitive dependencies.** Audit tools cover the whole tree when a lockfile exists. When
   querying OSV by hand, check the resolved transitive packages too, not only the direct ones.
+- **Update commands follow the tool's defaults, not the repo's style.** `npm install
+  <pkg>@<ver>` writes a `^` range and may reformat `package.json`. On a repo that pins exact
+  versions, add `--save-exact` (pnpm: `--save-exact`, yarn: `--exact`, bun: `--exact`), and
+  check the manifest diff afterwards.
 - **A non-zero exit is often a finding, not a failure.** `npm outdated`, `npm audit`,
   `pnpm audit`, `bundle outdated`, `composer outdated` and others exit non-zero when they
   find something. Read the output before deciding the command failed.

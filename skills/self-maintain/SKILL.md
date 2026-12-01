@@ -56,6 +56,9 @@ Then work out, from the repo itself:
 ## 2. Baseline
 
 Before changing anything, run the repo's checks on a clean checkout and record the result.
+Use the runtime version CI uses when a version manager makes that possible; if you can only
+run a different version locally, say which in the PR and lean on the PR's CI run for the
+rest.
 If the baseline is already failing, you cannot tell your breakage from existing breakage:
 note the failures, treat only *new* failures as yours, and say so in every PR. If the repo
 cannot be installed or built at all, stop and open an issue describing that instead.
@@ -101,18 +104,42 @@ maintain: say so and stop.
 
 ## 4. Triage
 
-Sort findings into work items, most valuable first:
+Sort findings into work items:
 
 | Kind | Handling |
 |---|---|
-| Security fix | Own PR, first, even inside the 7-day window |
+| Security fix | Own PR per package |
 | Breaking: major version, removed API, sunset date | One PR per package or API, with the migration |
 | Runtime / CI action update | One PR per runtime; actions grouped together |
 | Safe: patch and minor updates | One grouped PR per ecosystem |
 
+An item that is both, such as a security fix that needs a major version, is ranked as a
+security fix and handled as a breaking change.
+
+Then order them by what hurts the maintainer most if left alone, not by the table:
+
+1. **Already broken, or broken on a known date.** A retired API version or model ID, an
+   endpoint past its sunset. Production is failing or will on that date.
+2. **Security advisories the repo is exposed to**, highest severity first. An advisory in a
+   code path the repo never calls ranks below one it does.
+3. **Everything else**, cheapest and safest first, so the cap buys the most.
+
+**Choosing the target version.** Aim for the newest release that works with the runtime and
+module system the repo declares today. If the latest needs a newer runtime, or is ESM-only
+in a CommonJS project, stop at the newest version that does not, and say in the PR what
+blocks going further. The runtime upgrade is its own item; do not smuggle it into a package
+PR. Under the 7-day rule, prefer the oldest settled version that fixes an advisory; use the
+exception only when no settled version fixes it.
+
 Keep breaking changes separate so one hard migration never blocks the easy ones and each can
-be reverted alone. Cap a run at 3 PRs unless the config says otherwise; list the rest in the
-run summary so nothing is silently dropped.
+be reverted alone. When separate PRs touch the same manifest and lockfile lines, say in each
+that the later ones will need a rebase.
+
+Cap a run at 3 PRs unless the config says otherwise. Everything left over goes into one
+tracking issue titled `self-maintain: pending updates` with the `self-maintain` label: one
+line per item with its priority and why it matters. Update that issue on later runs instead
+of opening a new one, and close it when it is empty. It does not count toward the cap. A
+run summary alone is not enough, because in CI nobody reads it.
 
 Take items one at a time, each all the way to an open PR or issue, before starting the next.
 Unattended runs have a time and turn budget, and a run that is cut off should lose at most
@@ -137,7 +164,9 @@ For each work item, on its own branch off the default branch, named
 3. **Migrate the code** the way the upstream guide recommends. Prefer official codemods when
    they exist. Update tests, types, docs and examples that reference the old behavior.
 4. **Update through the package manager** so the lockfile stays consistent. Do not hand-edit
-   lockfiles.
+   lockfiles. Keep the manifest's style: if versions are pinned exactly, keep them exact
+   (`--save-exact` or the equivalent) rather than letting the tool write a range, and undo
+   any reformatting of the manifest so the diff shows only the change.
 
 ## 6. Verify
 
@@ -150,9 +179,12 @@ or disabled lint rules. A PR that passes that way is worse than no PR.
 
 Some changes pass every check and still change behavior, because no test can see the
 difference: swapping a retired model ID for its successor, a changed default, different
-rounding or ordering in an API response. Do not present these as verified. Open the PR with
+rounding or ordering in an API response, a renderer or formatter whose output differs in
+cases the tests do not cover. Where you can, compare old and new output on a handful of
+realistic inputs and report the differences. Do not present these changes as verified. Open the PR with
 the title prefixed `[needs review]`, say under "Not verified" exactly what a human should
-check, and when there is no clear successor, open an issue with the options instead.
+check. A replacement the vendor itself names counts as a clear successor; when there is
+none, open an issue with the options instead.
 
 If you cannot get an item green after a real attempt, drop the branch and open an issue
 instead (label `self-maintain`) with what changed upstream, where the repo is affected, what
