@@ -49,6 +49,8 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Or, to use a Claude subscription instead of an API key, replace the line above:
+          # claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Passing a token explicitly is required here. Without it the action tries to
           # exchange an OIDC token for the Claude GitHub App's token and the run fails.
           # The action uses this token for git pushes and for `gh` inside the agent step.

@@ -17,8 +17,8 @@
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#how-it-works">How it works</a> ·
-  <a href="#run-it-on-a-schedule">Schedule it</a> ·
-  <a href="#configure">Configure</a>
+  <a href="#configure">Configure</a> ·
+  <a href="#safety">Safety</a>
 </p>
 
 <p align="center">
@@ -87,50 +87,59 @@ broken PR.
 
 ## Install
 
-Copy `skills/self-maintain/` into the directory your agent reads skills from, and commit it:
+Paste this into your coding agent, in the repo you want maintained:
 
-```sh
-git clone https://github.com/ahmadbilaldev/self-maintain /tmp/self-maintain
-mkdir -p .claude/skills
-cp -r /tmp/self-maintain/skills/self-maintain .claude/skills/
+```text
+Set up self-maintain in this repo and schedule it to run weekly:
+https://github.com/ahmadbilaldev/self-maintain
 ```
 
-Use `.agents/skills/` or your agent's own skills directory in place of `.claude/skills/`.
+Your agent does the setup:
 
-Then ask your agent:
+- adds the skill and a GitHub Actions workflow matched to your CI, as a pull request
+- applies the repo settings the workflow needs, after showing you the list
+- triggers a first run once you merge, and reports what it produced
+
+You are asked for three things: how scheduled runs should pay for the model (an Anthropic API
+key, a Claude subscription token, or another agent you already run in CI), to enter that
+secret yourself with `gh secret set` so it never passes through the agent, and to approve
+the settings changes.
+
+The bundled workflow runs Claude Code. After setup it runs every Monday at 06:00 UTC, or on
+demand from the Actions tab.
+
+<details>
+<summary>Set it up by hand</summary>
+
+1. Copy `skills/self-maintain/` from this repo into the directory your agent reads skills
+   from (`.claude/skills/`, `.agents/skills/`, ...) and commit it.
+2. Copy `skills/self-maintain/assets/self-maintain.yml` to
+   `.github/workflows/self-maintain.yml`.
+3. Add your CI's toolchain setup steps (setup-node, setup-python, ...) where marked, and
+   point the prompt at the path where you installed the skill.
+4. Add the `ANTHROPIC_API_KEY` repository secret, or `CLAUDE_CODE_OAUTH_TOKEN` and switch
+   the input in the workflow. Use a dedicated key with a spend limit.
+5. Enable "Allow GitHub Actions to create and approve pull requests" under
+   Settings → Actions → General.
+6. Protect your default branch so changes require a pull request (see [Safety](#safety)).
+7. Optional: add a `SELF_MAINTAIN_TOKEN` secret (fine-grained PAT or GitHub App token with
+   write access to Contents, Pull requests, Issues and Workflows). Without it, your CI does
+   not run on the PRs this opens, because PRs created with the default `GITHUB_TOKEN` do not
+   trigger workflows, and outdated GitHub Actions are reported in an issue instead of a PR.
+8. Run the workflow once from the Actions tab and read the log before relying on the
+   schedule.
+
+</details>
+
+## Use
+
+Once installed, it runs on its schedule. You can also ask your agent at any time:
 
 ```text
 self-maintain this repo
 ```
 
 or something narrower, such as `self-maintain just the payments integration`.
-
-## Run it on a schedule
-
-Ask your agent to `set up self-maintain to run weekly`. The skill ships a GitHub Actions
-workflow and adapts it to your CI. The bundled workflow runs Claude Code as the agent; swap
-that one step to use another.
-
-<details>
-<summary>Set it up by hand</summary>
-
-1. Copy `skills/self-maintain/assets/self-maintain.yml` to
-   `.github/workflows/self-maintain.yml`.
-2. Add your CI's toolchain setup steps (setup-node, setup-python, ...) where marked, and
-   point the prompt at the path where you installed the skill.
-3. Add the `ANTHROPIC_API_KEY` repository secret. Use a dedicated key with a spend limit.
-4. Enable "Allow GitHub Actions to create and approve pull requests" under
-   Settings → Actions → General.
-5. Protect your default branch so changes require a pull request (see [Safety](#safety)).
-6. Optional: add a `SELF_MAINTAIN_TOKEN` secret (fine-grained PAT or GitHub App token with
-   write access to Contents, Pull requests, Issues and Workflows). Without it, your CI does
-   not run on the PRs this opens, because PRs created with the default `GITHUB_TOKEN` do not
-   trigger workflows, and outdated GitHub Actions are reported in an issue instead of a PR.
-
-</details>
-
-It runs every Monday at 06:00 UTC, or on demand from the Actions tab. Run it manually once
-and read the log before relying on the schedule.
 
 ## Configure
 

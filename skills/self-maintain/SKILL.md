@@ -187,39 +187,14 @@ In CI nobody reads the agent's final message, so when `$GITHUB_STEP_SUMMARY` is 
 the summary to that file as markdown. Write it after each finished item, not only at the
 end, so a run that is cut off still leaves a record.
 
-## Running on a schedule (GitHub Action)
+## Installing and scheduling
 
-When the user asks to set this up to run automatically, install the bundled workflow rather
-than writing one from scratch:
-
-1. Make sure this skill is committed in the repo (for example at
-   `.claude/skills/self-maintain/`), since the CI runner only sees what is checked in.
-2. Copy `assets/self-maintain.yml` to `.github/workflows/self-maintain.yml` and point its
-   prompt at the path where the skill is committed. The template runs Claude Code as the
-   agent; if the user runs a different agent in CI, swap that step and keep the rest.
-3. Add the toolchain setup steps the repo's own CI uses (setup-node, setup-python, pnpm,
-   caches, ...) where the template marks the spot, so the run can install, build and test
-   the same way CI does.
-4. Adjust the cron schedule if the user wants something other than weekly.
-5. Tell the user the steps only they can do:
-   - add the `ANTHROPIC_API_KEY` repository secret, ideally a dedicated key with a spend
-     limit, because the job runs third-party code in the same environment as the key;
-   - enable "Allow GitHub Actions to create and approve pull requests" under
-     Settings → Actions → General;
-   - protect the default branch so changes require a pull request. The job's token can
-     push branches, so branch protection, not this skill's instructions, is what
-     guarantees nothing lands without review;
-   - optionally add a `SELF_MAINTAIN_TOKEN` secret (fine-grained PAT or GitHub App token
-     with write access to Contents, Pull requests, Issues and Workflows). Without it, CI
-     does not run on self-maintain PRs (PRs opened with the default `GITHUB_TOKEN` trigger
-     no workflows) and GitHub Actions updates are reported as an issue instead of a PR.
-6. Suggest a first manual run from the Actions tab (`workflow_dispatch`) and reading its log
-   before trusting the schedule. If `git push` or `gh` calls are denied in that run, the
-   `--allowedTools` line in the workflow is where to fix it.
-
-Adding this workflow is the one case where the skill creates a workflow file, and only
-because the user asked. In unattended runs the rule against editing workflow permissions and
-secrets still holds.
+When the user asks to install self-maintain in a repo, or to make it run automatically, read
+`references/setup.md` and follow it. It walks through adding the skill and the bundled GitHub
+Actions workflow (`assets/self-maintain.yml`) as a pull request, configuring the repo with
+`gh`, and proving the first run works. Do the setup for the user rather than listing steps
+for them; they should only have to choose how runs are paid for, enter the secret
+themselves, and approve changes to repo settings.
 
 When running unattended, nobody can answer questions: make the conservative choice and
 record it in the PR or the run summary.
