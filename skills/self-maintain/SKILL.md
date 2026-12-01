@@ -46,6 +46,8 @@ Then work out, from the repo itself:
 - **How the repo verifies itself**: read the CI workflows first, since they are the
   authoritative list of checks, then scripts in the manifest, `CONTRIBUTING.md`, `Makefile`.
 - **Prior self-maintain work**: `gh pr list --state all --label self-maintain --limit 50`.
+  If the checkout has no GitHub remote or `gh` is unavailable, say so in the summary and
+  leave finished work on local branches instead of guessing where to push.
   Open PRs get updated rather than duplicated; closed unmerged ones are a "no" (see above).
 - **Other bots**: if Dependabot or Renovate is configured, leave routine bumps to it and
   focus on what it cannot do: the updates that need code changes, and the API and runtime
@@ -58,12 +60,25 @@ If the baseline is already failing, you cannot tell your breakage from existing 
 note the failures, treat only *new* failures as yours, and say so in every PR. If the repo
 cannot be installed or built at all, stop and open an issue describing that instead.
 
+Some repos have no checks: no tests, no CI, no build. Then use the strongest thing that does
+exist (a typecheck, a build, importing the entry point) and be plain about it: any PR from
+such a repo says "this repo has no automated checks" under "Not verified" and carries the
+`[needs review]` prefix, because passing nothing proves nothing.
+
+The baseline must leave the working tree as it found it. Installing can generate files the
+repo does not track, such as a lockfile in a repo that deliberately has none. Remove them
+before making changes, and never let a PR introduce a lockfile or build output the repo did
+not already commit.
+
 ## 3. Scan
 
 Look in four places. `references/ecosystems.md` has the per-ecosystem commands.
 
-1. **Packages**: outdated direct dependencies, security advisories, and packages that are
-   deprecated, archived or renamed.
+1. **Packages**: outdated direct dependencies, security advisories (including transitive
+   ones), and packages that are deprecated, archived or renamed. Compare stable releases
+   only; ignore prerelease and nightly tags unless the repo is already on one. Also compare
+   what the code imports against what the manifest declares: a package that is imported but
+   not declared is a finding to report, since it only works by accident of the environment.
 2. **Deprecation warnings**: read the output of install, build and test from the baseline.
    Warnings are upstream telling you what breaks next, before it breaks.
 3. **Runtimes and CI**: language/runtime versions at or near end of life (`.nvmrc`,
@@ -77,6 +92,12 @@ Look in four places. `references/ecosystems.md` has the per-ecosystem commands.
    API finding needs a URL on the vendor's domain and the date it takes effect. Search
    results, blog posts and forum threads are leads to follow to that source, not evidence.
    No primary source, no PR; mention it in the summary as unconfirmed instead.
+   Command-line tools the code shells out to are the same kind of contract (flags, output
+   format, exit codes) and appear in no manifest. List the ones the code depends on, and
+   check their release notes when the code relies on specific flags or exit codes.
+
+If the repo has no dependencies, no CI and no calls to anything external, there is nothing to
+maintain: say so and stop.
 
 ## 4. Triage
 
@@ -109,8 +130,10 @@ For each work item, on its own branch off the default branch, named
    notes, migration guide. For large jumps go one major at a time, since migration guides
    assume the previous major.
 2. **Find the repo's exposure.** Search for every use of the changed APIs: imports, call
-   sites, config keys, CLI flags, types. A breaking change that touches nothing here is just
-   a bump; say so in the PR.
+   sites, config keys, CLI flags, types. Include types or constants the repo has copied by
+   hand from the package: they keep compiling after the package changes underneath them, so
+   compare them against the new version's own definitions. A breaking change that touches
+   nothing here is just a bump; say so in the PR.
 3. **Migrate the code** the way the upstream guide recommends. Prefer official codemods when
    they exist. Update tests, types, docs and examples that reference the old behavior.
 4. **Update through the package manager** so the lockfile stays consistent. Do not hand-edit
@@ -181,7 +204,9 @@ anything breaking between them) so a maintainer can apply them.
 
 End with a short summary: PRs opened or updated (with links), issues opened, items skipped
 and why, and anything coming up that has a date attached (sunsets, end-of-life). If nothing
-needed doing, say that in one line and create no PR, issue or commit.
+needed doing, say that in one line and create no PR, issue or commit. Still add anything the
+maintainer should know that is not an update, such as "this repo has no checks, so future
+updates cannot be verified" or an undeclared import.
 
 In CI nobody reads the agent's final message, so when `$GITHUB_STEP_SUMMARY` is set, append
 the summary to that file as markdown. Write it after each finished item, not only at the

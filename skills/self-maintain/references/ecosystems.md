@@ -22,6 +22,15 @@ missing or fails, fall back to the registry's API or the package's releases page
 
 Notes on the table:
 
+- **No lockfile.** A manifest with no lockfile still counts: pick the package manager from
+  the manifest (`packageManager` field, docs, scripts), defaulting to the ecosystem's
+  standard one. Audit commands usually need a lockfile (`npm audit` fails with `ENOLOCK`
+  without one), so generate a temporary one (`npm install --package-lock-only`), run the
+  audit, and delete it again. Do not commit it.
+- **Read the output, not just the exit code.** A failed command can still print JSON, with
+  an `error` key and no findings. An audit that errored is not a clean audit.
+- **Transitive dependencies.** Audit tools cover the whole tree when a lockfile exists. When
+  querying OSV by hand, check the resolved transitive packages too, not only the direct ones.
 - **A non-zero exit is often a finding, not a failure.** `npm outdated`, `npm audit`,
   `pnpm audit`, `bundle outdated`, `composer outdated` and others exit non-zero when they
   find something. Read the output before deciding the command failed.
