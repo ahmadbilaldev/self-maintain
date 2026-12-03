@@ -3,19 +3,30 @@
 # Setup:
 #   1. Commit the self-maintain skill in this repo (default: .claude/skills/self-maintain/;
 #      if it lives elsewhere, update the path in the prompt below)
-#   2. Add the ANTHROPIC_API_KEY repository secret. Use a dedicated key with a spend limit:
-#      this job installs and runs third-party code in the same environment as the key.
+#   2. Add the ANTHROPIC_API_KEY repository secret. Use a dedicated key with a spend limit.
 #   3. Settings → Actions → General → enable
 #      "Allow GitHub Actions to create and approve pull requests"
-#   4. Protect your default branch (require pull requests). The job's token can push
-#      branches, so branch protection is what enforces "pull requests only".
+#   4. Protect your default branch: require a pull request with at least one approving
+#      review. Requiring a pull request alone is not enough, because this job's token could
+#      open and merge its own.
 #
-# Optional: SELF_MAINTAIN_TOKEN, a fine-grained PAT or GitHub App token with write access to
-# Contents, Pull requests, Issues and Workflows. It adds two things the default token
-# cannot do:
+# What this job can reach: it installs and runs your dependencies' code in the same
+# environment as the model credential and a GitHub token that can push branches, tags and
+# releases. Nothing scrubs those from child processes. Branch protection, a spend-limited
+# key and your review of each PR are the real controls.
+#
+# Optional: SELF_MAINTAIN_TOKEN, used in place of the default token. Prefer a GitHub App
+# installation token over a personal access token, with write access to Contents, Pull
+# requests, Issues and Workflows. It adds two things:
 #   - your CI runs on the PRs this opens (PRs created with GITHUB_TOKEN trigger no workflows)
 #   - updates to files under .github/workflows/ can be pushed (without it, outdated GitHub
 #     Actions are reported in an issue instead of a PR)
+# It also raises the stakes, so decide deliberately:
+#   - a token that can write workflow files can add a workflow that reads every secret in
+#     the repo, from any branch; default-branch protection does not prevent that
+#   - a personal token does not expire with the job
+#   - the job then holds two identities, so set `contents: read` and remove the other write
+#     permissions below; otherwise one could approve what the other opened
 
 name: Self-maintain
 
@@ -38,7 +49,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      # Both actions are pinned to a commit, so nothing changes underneath this workflow.
+      # self-maintain keeps these pins current like any other dependency.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -46,11 +59,13 @@ jobs:
       # Add the same toolchain setup your CI uses (setup-node, setup-python, pnpm, ...) so
       # the skill can install, build and test exactly as CI does.
 
-      - uses: anthropics/claude-code-action@v1
+      - uses: anthropics/claude-code-action@4a461cbbb72e467c61b1e47547fc0d7dacece34a # v1.0.288
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Or, to use a Claude subscription instead of an API key, replace the line above:
+          # Or, to use a Claude subscription instead of an API key, replace the line above.
+          # A subscription token is long-lived and has no spend limit; prefer the API key.
           # claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
           # Passing a token explicitly is required here. Without it the action tries to
           # exchange an OIDC token for the Claude GitHub App's token and the run fails.
           # The action uses this token for git pushes and for `gh` inside the agent step.
@@ -60,6 +75,14 @@ jobs:
             Read .claude/skills/self-maintain/SKILL.md and follow it end to end.
             Nobody is available to answer questions: make the conservative choice and
             record it in the PR or the run summary.
+            If a command you need is blocked, do not look for another way to run it: say
+            which command was blocked in the run summary and move to the next item.
+          # Permissions. The action runs in auto mode: a safety review decides every
+          # command that no rule below covers, and broad rules such as a bare `Bash` are
+          # ignored. So the list below names only the GitHub commands the skill needs, and
+          # leaves git, installs and everything else to the review. Add your repo's exact
+          # check commands, for example Bash(npm ci),Bash(npm test), so they never depend
+          # on the review.
           claude_args: |
             --max-turns 200
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash,WebFetch,WebSearch"
+            --allowedTools "Read,Edit,Write,Glob,Grep,WebFetch,WebSearch,Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(gh pr checks:*),Bash(gh issue list:*),Bash(gh issue view:*),Bash(gh issue create:*),Bash(gh issue edit:*),Bash(gh issue close:*),Bash(gh label create:*),Bash(gh release list:*),Bash(gh release view:*)"

@@ -47,7 +47,15 @@ On a branch named `self-maintain/setup`:
    - point the prompt at the path where the skill was committed;
    - set the cron schedule;
    - switch the credential input if the user chose the subscription token (the template has
-     the line ready, commented out).
+     the line ready, commented out);
+   - add the repo's exact install, build and test commands to the `--allowedTools` list as
+     narrow rules, such as `Bash(npm ci)` and `Bash(npm test)`. The action runs in auto
+     mode, where a safety review decides any command no rule covers and broad rules such as
+     a bare `Bash` or `Bash(npm:*)` are ignored, so only exact commands are guaranteed to
+     run. Do not add rules for `git`: the action handles add, commit and push through its
+     own guarded commands.
+   - leave both actions pinned to the commits in the template. If you update a pin, use a
+     release at least 7 days old and keep the version comment beside it.
 3. Add a starter `.github/self-maintain.md` with what you learned in step 1: the API vendors
    the code calls, anything pinned on purpose, and a note if another bot handles routine
    bumps. Keep it short; maintainers will edit it.
@@ -77,22 +85,34 @@ confirmation before applying them. Then apply them yourself with `gh`.
   `gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -f default_workflow_permissions=<current> -F can_approve_pull_request_reviews=true`.
   In an organization this can be locked at the org level; if the call is refused, tell the
   user which org setting to ask for.
-- **Default branch protection.** Check for existing protection or rulesets
-  (`gh api repos/{owner}/{repo}/branches/<default>/protection`, `gh api repos/{owner}/{repo}/rulesets`).
-  If changes already require a pull request, do nothing. If not, explain that the job's
-  token can push branches, so this rule is what guarantees nothing lands without review,
-  and offer to add a ruleset requiring pull requests on the default branch. Do not add it
-  without a clear yes: it changes how every contributor works.
+- **Default branch protection.** Check what applies to the default branch with
+  `gh api repos/{owner}/{repo}/rules/branches/<default>` (rulesets) and
+  `gh api repos/{owner}/{repo}/branches/<default>/protection` (classic protection; a 404
+  means none). What is needed is a pull request with at least one approving review.
+  Requiring a pull request with zero approvals is not enough: the job's token can open a
+  PR and merge it. If the rule is missing or has zero approvals, explain that this is what
+  guarantees a person reviews every change, and offer to add a ruleset. Do not add it
+  without a clear yes: it changes how every contributor works, and a solo maintainer may
+  need a bypass for their own PRs.
 - **The model credential.** Never ask the user to paste a key into the conversation, and do
   not read one from files or the environment. Have the user run the command themselves so
   the value goes straight from their keyboard to GitHub:
   `gh secret set ANTHROPIC_API_KEY` (or `CLAUDE_CODE_OAUTH_TOKEN`). Recommend a dedicated
-  key with a spend limit. Confirm afterwards with `gh secret list`, which shows names only.
-- **Optional: `SELF_MAINTAIN_TOKEN`.** A fine-grained PAT or GitHub App token with write
-  access to Contents, Pull requests, Issues and Workflows. Explain what it buys: CI runs on
-  self-maintain PRs (PRs opened with the default token trigger no workflows), and GitHub
-  Actions updates arrive as PRs instead of issues. The user creates it and sets it the same
-  way as the model credential. Fine to skip at first.
+  API key with a spend limit, and say why: the job runs third-party code that can read the
+  credential, and a subscription token is long-lived with no spend limit. Confirm
+  afterwards with `gh secret list`, which shows names only.
+- **Optional: `SELF_MAINTAIN_TOKEN`.** Do not set this up by default; describe it and let
+  the user decide. It is a token with write access to Contents, Pull requests, Issues and
+  Workflows, used in place of the default one. What it buys: CI runs on self-maintain PRs
+  (PRs opened with the default token trigger no workflows), and GitHub Actions updates
+  arrive as PRs instead of issues. What it costs:
+  - a token that can write workflow files can add a workflow that reads every secret in
+    the repo, from any branch, which default-branch protection does not prevent;
+  - a personal access token does not expire with the job, so recommend a GitHub App
+    installation token instead;
+  - the job then holds two identities, and one could approve a PR the other opened. If
+    the user adds the token, reduce the workflow's `permissions:` to `contents: read`.
+  The user creates the token and sets it the same way as the model credential.
 
 ## 5. Prove it works
 
@@ -103,9 +123,17 @@ After the setup PR is merged (the user merges it, not you):
    the run summary.
 3. If it fails, read the log (`gh run view --log-failed`) and fix the cause. Common ones:
    - the agent step cannot authenticate to GitHub: the `github_token` input is missing;
-   - `git push` or `gh` is denied: adjust the `--allowedTools` line;
+   - a command was blocked: the run summary names it. If it is one the skill needs every
+     run, add it to `--allowedTools` as an exact rule; a broader rule will be ignored. Do
+     not switch off the safety review (`--permission-mode`) to get past it without telling
+     the user what that removes;
+   - "Workflow initiated by non-human actor": on a schedule the actor is whoever last
+     changed the workflow file, and the action refuses bots. Have a person make the next
+     edit to the file, or add the bot to the action's `allowed_bots` input;
    - install or build fails: the toolchain steps do not match CI;
-   - the run stops early: raise `timeout-minutes` or `--max-turns`, or lower the PR cap.
+   - the run is marked failed although PRs were opened: it ran out of turns or time, which
+     the action reports as a failure. Lower the PR cap in `.github/self-maintain.md`
+     before raising `timeout-minutes` or `--max-turns`.
 4. Tell the user what the first run produced and when the next one is scheduled.
 
 ## What to report at the end

@@ -117,16 +117,20 @@ demand from the Actions tab.
    `.github/workflows/self-maintain.yml`.
 3. Add your CI's toolchain setup steps (setup-node, setup-python, ...) where marked, and
    point the prompt at the path where you installed the skill.
-4. Add the `ANTHROPIC_API_KEY` repository secret, or `CLAUDE_CODE_OAUTH_TOKEN` and switch
+4. Add your repo's exact install and test commands to the workflow's `--allowedTools`
+   list, for example `Bash(npm ci),Bash(npm test)`.
+5. Add the `ANTHROPIC_API_KEY` repository secret, or `CLAUDE_CODE_OAUTH_TOKEN` and switch
    the input in the workflow. Use a dedicated key with a spend limit.
-5. Enable "Allow GitHub Actions to create and approve pull requests" under
+6. Enable "Allow GitHub Actions to create and approve pull requests" under
    Settings → Actions → General.
-6. Protect your default branch so changes require a pull request (see [Safety](#safety)).
-7. Optional: add a `SELF_MAINTAIN_TOKEN` secret (fine-grained PAT or GitHub App token with
-   write access to Contents, Pull requests, Issues and Workflows). Without it, your CI does
-   not run on the PRs this opens, because PRs created with the default `GITHUB_TOKEN` do not
-   trigger workflows, and outdated GitHub Actions are reported in an issue instead of a PR.
-8. Run the workflow once from the Actions tab and read the log before relying on the
+7. Protect your default branch: require a pull request with at least one approving review
+   (see [Safety](#safety)).
+8. Optional: add a `SELF_MAINTAIN_TOKEN` secret, ideally a GitHub App token, with write
+   access to Contents, Pull requests, Issues and Workflows. With it, your CI runs on the
+   PRs this opens and GitHub Actions updates arrive as PRs instead of issues. It is also a
+   more powerful credential in a job that runs third-party code; the workflow file lists
+   the risks. Skip it until you need it.
+9. Run the workflow once from the Actions tab and read the log before relying on the
    schedule.
 
 </details>
@@ -168,13 +172,21 @@ The skill instructs the agent to:
 - Open at most 3 PRs per run.
 
 These are instructions to an agent, not hard guarantees. On a schedule, the agent installs
-and runs your dependencies' code in a job that holds a token able to push branches and your
-API key. Enforce the important parts in GitHub itself:
+and runs your dependencies' code in a job that holds your model credential and a GitHub
+token able to push branches, tags and releases. Nothing hides those from the code it runs,
+so a compromised dependency could read them. Enforce the important parts in GitHub itself:
 
-- **Protect your default branch** so changes require a pull request. This is what makes
-  "pull requests only" true.
-- **Use a dedicated API key with a spend limit** for the workflow.
+- **Protect your default branch**: require a pull request with at least one approving
+  review. This is what makes "you merge them" true; without a required approval the job's
+  token could merge its own PR.
+- **Use a dedicated API key with a spend limit** for the workflow. A Claude subscription
+  token also works but is long-lived and has no limit.
+- **Leave the optional `SELF_MAINTAIN_TOKEN` off** unless you need CI on these PRs. It can
+  write workflow files, which is enough to read every secret in the repo.
 - **Review the PRs.** It opens them; you merge them.
+
+The bundled workflow pins its actions to exact commits and runs the agent under the
+action's safety review, with only the GitHub commands it needs pre-approved.
 
 ## License
 
