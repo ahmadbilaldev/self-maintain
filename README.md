@@ -1,17 +1,10 @@
 <p align="center">
-  <img src="assets/icon.svg" width="96" height="96" alt="self-maintain">
+  <img src="assets/banner.png" alt="self-maintain. Self-maintain your software. Dependabot, but merge-ready, for your packages and APIs." width="100%">
 </p>
 
-<h1 align="center">self-maintain</h1>
-
 <p align="center">
-  <b>Self-maintain your software.</b><br>
   When a package or API vendor ships a breaking change, an agent scans your repo<br>
   and opens the PR that fixes it.
-</p>
-
-<p align="center">
-  Dependabot, but merge-ready, for your packages and APIs.
 </p>
 
 <p align="center">
@@ -31,8 +24,9 @@ A version bumper changes a number and leaves you to find out what broke. `self-m
 does the part after that: it reads what changed upstream, migrates your code, runs your
 checks, and opens a pull request you can merge after one read.
 
-It is an agent skill: plain instructions in the `SKILL.md` format that any coding agent
-supporting it can follow. Any repo, any language.
+Your coding agent runs it, on demand or on a schedule. It is an agent skill: plain
+instructions in the `SKILL.md` format that any coding agent supporting it can follow. Any
+repo, any language.
 
 ## What it handles
 
