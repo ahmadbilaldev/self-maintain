@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="self-maintain. Self-maintain your software. Dependabot, but merge-ready, for your packages and APIs." width="100%">
+  <img src="assets/banner.png" alt="self-maintain. Self-maintain your OSS. Dependabot, but merge-ready, for your packages and APIs." width="100%">
 </p>
 
 <p align="center">
